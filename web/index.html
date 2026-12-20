@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatchaTracker</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#7BA05B">
+    <link rel="apple-touch-icon" href="icon.png">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>🍵 Matcha Journal</h1>
+                <p id="greetingText" class="greeting">Whisking up good vibes for your day!</p>
+            </div>
+            <button id="themeToggleBtn" class="icon-btn" title="Toggle Dark/Light Mode">🌙</button>
+        </header>
+
+        <!-- Stats Card -->
+        <div class="stats-card">
+            <div class="stat-item">
+                <span class="stat-label">Total</span>
+                <span id="statTotal" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Avg Rating</span>
+                <span id="statRating" class="stat-value">0.0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Total Spent</span>
+                <span id="statSpent" class="stat-value">€0.00</span>
+            </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="controls-container">
+            <input type="text" id="searchInput" placeholder="🔍 Search by name, cafe, or tags..." class="search-input">
+            <select id="filterSelect" class="filter-select">
+                <option value="all">📋 All Matchas</option>
+                <option value="favorites">❤️ Favorites Only</option>
+                <option value="rating">⭐ Sort by Rating (High to Low)</option>
+                <option value="price">💶 Sort by Price (Low to High)</option>
+                <option value="date">🕒 Sort by Date (Newest First)</option>
+            </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button id="openAddModalBtn" class="primary-btn">➕ Add Matcha</button>
+            <button id="exportBtn" class="secondary-btn">📤 Export</button>
+        </div>
+
+        <!-- Matcha List -->
+        <h2 class="section-title">Matcha Journal</h2>
+        <div id="matchaList" class="matcha-list">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="matchaModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">🍵 Add Matcha</h2>
+            <form id="matchaForm">
+                <input type="hidden" id="matchaId">
+                <div class="form-group">
+                    <input type="text" id="editName" placeholder="Drink Name" required class="form-input">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="editCafe" placeholder="Cafe Name" required class="form-input">
+                </div>
+                <div class="form-group location-group">
+                    <input type="text" id="editLocation" placeholder="Location / City" class="form-input">
+                    <button type="button" id="gpsBtn" class="gps-btn" title="Get GPS Location">📍 GPS</button>
+                </div>
+                <div class="form-group checkbox-group">
+                    <label>
+                        <input type="checkbox" id="checkFavorite"> ❤️ Mark as Favorite
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="label-text">Rating: <span id="ratingVal">5</span> ⭐</label>
+                    <input type="range" id="editRating" min="1" max="5" value="5" class="range-input">
+                </div>
+                <div class="form-group">
+                    <input type="number" id="editPrice" step="0.01" placeholder="Price (€)" class="form-input">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="editTags" placeholder="Tags (e.g. Iced, Ceremonial, Oat Milk)" class="form-input">
+                </div>
+                <div class="form-group">
+                    <textarea id="editNotes" placeholder="Tasting Notes..." rows="3" class="form-input"></textarea>
+                </div>
+                <div class="form-group">
+                    <input type="file" id="imageInput" accept="image/*" class="file-input">
+                    <img id="imagePreview" class="image-preview" style="display: none;">
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="primary-btn">💾 Save</button>
+                    <button type="button" id="deleteModalBtn" class="danger-btn" style="display: none;">🗑️ Delete</button>
+                    <button type="button" id="closeModalBtn" class="cancel-btn">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Full Image Viewer Modal -->
+    <div id="fullImageModal" class="full-image-modal" style="display: none;">
+        <span id="closeFullImage" class="close-full-image">&times;</span>
+        <img id="fullImageContent" class="full-image-content">
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

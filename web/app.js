@@ -1,0 +1,286 @@
+const MESSAGES = [
+    "🍵 Whisking up good vibes for your day!",
+    "☕ Espresso yourself! Have a wonderful day ahead.",
+    "🌿 May your matcha be smooth and your day be bright.",
+    "🥤 Sipping on sunshine and iced slushies!",
+    "🥛 A creamy milkshake a day keeps the blues away.",
+    "☕ Rise and grind—or rise and sip a creamy latte!",
+    "🍵 Green tea magic in every single sip.",
+    "🍰 Life is short, eat the pastry and drink the matcha.",
+    "☕ Your favorite café is calling your name today.",
+    "🌿 Stay grounded like ceremonial grade matcha."
+];
+
+let matchas = JSON.parse(localStorage.getItem('matchas') || '[]');
+let currentImageData = null;
+
+// DOM Elements
+const greetingText = document.getElementById('greetingText');
+const themeToggleBtn = document.getElementById('themeToggleBtn');
+const statTotal = document.getElementById('statTotal');
+const statRating = document.getElementById('statRating');
+const statSpent = document.getElementById('statSpent');
+const searchInput = document.getElementById('searchInput');
+const filterSelect = document.getElementById('filterSelect');
+const matchaList = document.getElementById('matchaList');
+const openAddModalBtn = document.getElementById('openAddModalBtn');
+const exportBtn = document.getElementById('exportBtn');
+
+const matchaModal = document.getElementById('matchaModal');
+const modalTitle = document.getElementById('modalTitle');
+const matchaForm = document.getElementById('matchaForm');
+const matchaId = document.getElementById('matchaId');
+const editName = document.getElementById('editName');
+const editCafe = document.getElementById('editCafe');
+const editLocation = document.getElementById('editLocation');
+const gpsBtn = document.getElementById('gpsBtn');
+const checkFavorite = document.getElementById('checkFavorite');
+const editRating = document.getElementById('editRating');
+const ratingVal = document.getElementById('ratingVal');
+const editPrice = document.getElementById('editPrice');
+const editTags = document.getElementById('editTags');
+const editNotes = document.getElementById('editNotes');
+const imageInput = document.getElementById('imageInput');
+const imagePreview = document.getElementById('imagePreview');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const deleteModalBtn = document.getElementById('deleteModalBtn');
+
+const fullImageModal = document.getElementById('fullImageModal');
+const fullImageContent = document.getElementById('fullImageContent');
+const closeFullImage = document.getElementById('closeFullImage');
+
+// Init
+greetingText.textContent = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+initTheme();
+render();
+
+// Theme
+function initTheme() {
+    const isDark = localStorage.getItem('isDark') === 'true';
+    if (isDark) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeToggleBtn.textContent = '☀️';
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+        themeToggleBtn.textContent = '🌙';
+    }
+}
+
+themeToggleBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('isDark', 'false');
+        themeToggleBtn.textContent = '🌙';
+    } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('isDark', 'true');
+        themeToggleBtn.textContent = '☀️';
+    }
+});
+
+// Rating slider
+editRating.addEventListener('input', (e) => {
+    ratingVal.textContent = e.target.value;
+});
+
+// Modal Open/Close
+openAddModalBtn.addEventListener('click', () => {
+    matchaForm.reset();
+    matchaId.value = '';
+    modalTitle.textContent = '🍵 Add Matcha';
+    ratingVal.textContent = '5';
+    imagePreview.style.display = 'none';
+    currentImageData = null;
+    deleteModalBtn.style.display = 'none';
+    matchaModal.style.display = 'flex';
+});
+
+closeModalBtn.addEventListener('click', () => {
+    matchaModal.style.display = 'none';
+});
+
+// Image Input
+imageInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            currentImageData = event.target.result;
+            imagePreview.src = currentImageData;
+            imagePreview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// GPS Location
+gpsBtn.addEventListener('click', () => {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                editLocation.value = `${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`;
+            },
+            () => {
+                alert('Unable to retrieve location');
+            }
+        );
+    } else {
+        alert('Geolocation is not supported by this browser');
+    }
+});
+
+// Form Submit (Save)
+matchaForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = matchaId.value;
+    const matchaData = {
+        id: id || 'id_' + Date.now(),
+        name: editName.value,
+        cafe: editCafe.value,
+        location: editLocation.value,
+        favorite: checkFavorite.checked,
+        rating: parseFloat(editRating.value),
+        price: parseFloat(editPrice.value) || 0,
+        tags: editTags.value,
+        notes: editNotes.value,
+        imagePath: currentImageData,
+        date: Date.now()
+    };
+
+    if (id) {
+        const index = matchas.findIndex(m => m.id === id);
+        if (index !== -1) {
+            matchaData.date = matchas[index].date; // retain original date
+            matchas[index] = matchaData;
+        }
+    } else {
+        matchas.push(matchaData);
+    }
+
+    saveAndRender();
+    matchaModal.style.display = 'none';
+});
+
+// Delete
+deleteModalBtn.addEventListener('click', () => {
+    const id = matchaId.value;
+    if (id && confirm('Are you sure you want to delete this matcha?')) {
+        matchas = matchas.filter(m => m.id !== id);
+        saveAndRender();
+        matchaModal.style.display = 'none';
+    }
+});
+
+// Export
+exportBtn.addEventListener('click', () => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(matchas, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", "matcha_journal_backup.json");
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+});
+
+// Search & Filter
+searchInput.addEventListener('input', render);
+filterSelect.addEventListener('change', render);
+
+function saveAndRender() {
+    localStorage.setItem('matchas', JSON.stringify(matchas));
+    render();
+}
+
+function render() {
+    const query = searchInput.value.toLowerCase();
+    const filter = filterSelect.value;
+
+    let filtered = matchas.filter(m => {
+        const matchesQuery = m.name.toLowerCase().includes(query) ||
+            m.cafe.toLowerCase().includes(query) ||
+            (m.location && m.location.toLowerCase().includes(query)) ||
+            (m.tags && m.tags.toLowerCase().includes(query));
+
+        if (!matchesQuery) return false;
+        if (filter === 'favorites' && !m.favorite) return false;
+        return true;
+    });
+
+    if (filter === 'rating') {
+        filtered.sort((a, b) => b.rating - a.rating);
+    } else if (filter === 'price') {
+        filtered.sort((a, b) => a.price - b.price);
+    } else if (filter === 'date') {
+        filtered.sort((a, b) => b.date - a.date);
+    }
+
+    // Stats
+    const total = matchas.length;
+    const sumRating = matchas.reduce((acc, m) => acc + m.rating, 0);
+    const avgRating = total > 0 ? (sumRating / total).toFixed(1) : '0.0';
+    const totalSpend = matchas.reduce((acc, m) => acc + m.price, 0).toFixed(2);
+
+    statTotal.textContent = total;
+    statRating.textContent = avgRating;
+    statSpent.textContent = `€${totalSpend}`;
+
+    // List
+    matchaList.innerHTML = '';
+    if (filtered.length === 0) {
+        matchaList.innerHTML = '<p style="text-align: center; color: #6D6257; margin-top: 20px;">No matcha entries found. Add your first cup!</p>';
+        return;
+    }
+
+    filtered.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'matcha-card';
+        card.innerHTML = `
+            ${m.imagePath ? `<img src="${m.imagePath}" class="card-thumbnail">` : ''}
+            <div class="card-info">
+                <div class="card-title-row">
+                    <span class="card-name">🍵 ${m.name}</span>
+                    ${m.favorite ? '<span>❤️</span>' : ''}
+                </div>
+                <div class="card-cafe">☕ ${m.cafe}</div>
+                ${m.location ? `<div class="card-location">📍 ${m.location}</div>` : ''}
+                ${m.tags ? `<div class="card-tags">🏷️ ${m.tags}</div>` : ''}
+                <div class="card-footer">
+                    <span class="card-rating">⭐ ${m.rating}</span>
+                    <span class="card-price">€${m.price.toFixed(2)}</span>
+                </div>
+            </div>
+        `;
+
+        card.addEventListener('click', () => {
+            matchaId.value = m.id;
+            editName.value = m.name;
+            editCafe.value = m.cafe;
+            editLocation.value = m.location || '';
+            checkFavorite.checked = !!m.favorite;
+            editRating.value = m.rating;
+            ratingVal.textContent = m.rating;
+            editPrice.value = m.price;
+            editTags.value = m.tags || '';
+            editNotes.value = m.notes || '';
+            if (m.imagePath) {
+                currentImageData = m.imagePath;
+                imagePreview.src = m.imagePath;
+                imagePreview.style.display = 'block';
+            } else {
+                currentImageData = null;
+                imagePreview.style.display = 'none';
+            }
+            modalTitle.textContent = '🍵 Edit Matcha';
+            deleteModalBtn.style.display = 'block';
+            matchaModal.style.display = 'flex';
+        });
+
+        matchaList.appendChild(card);
+    });
+}
+
+// Full image modal
+closeFullImage.addEventListener('click', () => {
+    fullImageModal.style.display = 'none';
+});
