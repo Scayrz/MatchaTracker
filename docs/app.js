@@ -11,7 +11,89 @@ const MESSAGES = [
     "🌿 Stay grounded like ceremonial grade matcha."
 ];
 
-let matchas = JSON.parse(localStorage.getItem('matchas') || '[]');
+// IndexedDB Setup for virtually unlimited storage (1000+ entries with photos)
+const DB_NAME = 'MatchaDB';
+const STORE_NAME = 'matchas';
+let db = null;
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        if (db) {
+            resolve(db);
+            return;
+        }
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            db = request.result;
+            resolve(db);
+        };
+        request.onupgradeneeded = (event) => {
+            const database = event.target.result;
+            if (!database.objectStoreNames.contains(STORE_NAME)) {
+                database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+        };
+    });
+}
+
+async function getAllMatchas() {
+    const database = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, 'readonly');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.getAll();
+        request.onsuccess = () => {
+            let records = request.result || [];
+            records.sort((a, b) => b.date - a.date);
+            resolve(records);
+        };
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function saveMatcha(matcha) {
+    const database = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.put(matcha);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function deleteMatcha(id) {
+    const database = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.delete(id);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function migrateFromLocalStorageIfNeeded() {
+    const oldData = localStorage.getItem('matchas');
+    if (oldData) {
+        try {
+            const parsed = JSON.parse(oldData);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                const database = await openDB();
+                const transaction = database.transaction(STORE_NAME, 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                for (const m of parsed) {
+                    store.put(m);
+                }
+                localStorage.removeItem('matchas');
+            }
+        } catch (e) {
+            console.error('Migration error', e);
+        }
+    }
+}
+
 let currentImageData = null;
 
 // DOM Elements
@@ -25,6 +107,8 @@ const filterSelect = document.getElementById('filterSelect');
 const matchaList = document.getElementById('matchaList');
 const openAddModalBtn = document.getElementById('openAddModalBtn');
 const exportBtn = document.getElementById('exportBtn');
+const importBtn = document.getElementById('importBtn');
+const importFile = document.getElementById('importFile');
 
 const matchaModal = document.getElementById('matchaModal');
 const modalTitle = document.getElementById('modalTitle');
@@ -54,7 +138,11 @@ const closeFullImage = document.getElementById('closeFullImage');
 // Init
 greetingText.textContent = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
 initTheme();
-render();
+
+(async () => {
+    await migrateFromLocalStorageIfNeeded();
+    await render();
+})();
 
 // Theme
 function initTheme() {
@@ -117,7 +205,7 @@ removePhotoBtn.addEventListener('click', () => {
     imageInput.value = '';
 });
 
-// Image Input with Compression for iOS LocalStorage Quota
+// Image Input with Compression
 imageInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -159,7 +247,7 @@ imageInput.addEventListener('change', (e) => {
     }
 });
 
-// GPS Location (with Reverse Geocoding for iOS / Web)
+// GPS Location
 gpsBtn.addEventListener('click', () => {
     if (navigator.geolocation) {
         editLocation.value = "📍 Finding location...";
@@ -195,7 +283,7 @@ gpsBtn.addEventListener('click', () => {
 });
 
 // Form Submit (Save)
-matchaForm.addEventListener('submit', (e) => {
+matchaForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = matchaId.value;
     const matchaData = {
@@ -213,31 +301,31 @@ matchaForm.addEventListener('submit', (e) => {
     };
 
     if (id) {
-        const index = matchas.findIndex(m => m.id === id);
-        if (index !== -1) {
-            matchaData.date = matchas[index].date; // retain original date
-            matchas[index] = matchaData;
+        const matchas = await getAllMatchas();
+        const existing = matchas.find(m => m.id === id);
+        if (existing) {
+            matchaData.date = existing.date; // retain original date
         }
-    } else {
-        matchas.push(matchaData);
     }
 
-    saveAndRender();
+    await saveMatcha(matchaData);
+    await render();
     matchaModal.style.display = 'none';
 });
 
 // Delete
-deleteModalBtn.addEventListener('click', () => {
+deleteModalBtn.addEventListener('click', async () => {
     const id = matchaId.value;
     if (id && confirm('Are you sure you want to delete this matcha?')) {
-        matchas = matchas.filter(m => m.id !== id);
-        saveAndRender();
+        await deleteMatcha(id);
+        await render();
         matchaModal.style.display = 'none';
     }
 });
 
 // Export
-exportBtn.addEventListener('click', () => {
+exportBtn.addEventListener('click', async () => {
+    const matchas = await getAllMatchas();
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(matchas, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
@@ -247,21 +335,39 @@ exportBtn.addEventListener('click', () => {
     downloadAnchor.remove();
 });
 
+// Import
+importBtn.addEventListener('click', () => importFile.click());
+
+importFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            try {
+                const imported = JSON.parse(event.target.result);
+                if (Array.isArray(imported)) {
+                    for (const m of imported) {
+                        await saveMatcha(m);
+                    }
+                    await render();
+                    alert(`Successfully imported ${imported.length} entries!`);
+                }
+            } catch (err) {
+                alert('Invalid backup file');
+                console.error(err);
+            }
+            importFile.value = '';
+        };
+        reader.readAsText(file);
+    }
+});
+
 // Search & Filter
 searchInput.addEventListener('input', render);
 filterSelect.addEventListener('change', render);
 
-function saveAndRender() {
-    try {
-        localStorage.setItem('matchas', JSON.stringify(matchas));
-        render();
-    } catch (e) {
-        alert('Storage limit reached. Try using a smaller photo or fewer entries.');
-        console.error(e);
-    }
-}
-
-function render() {
+async function render() {
+    const matchas = await getAllMatchas();
     const query = searchInput.value.toLowerCase();
     const filter = filterSelect.value;
 

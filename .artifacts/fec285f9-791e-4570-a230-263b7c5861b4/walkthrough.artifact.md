@@ -1,17 +1,19 @@
-# Walkthrough - Photo Removal Button & Storage Scaling
+# Walkthrough - Upgrade Web Storage to IndexedDB & JSON Import
 
-I have successfully added the **"🗑️ Remove Photo"** button to the web PWA and ensured robust storage scaling with image compression.
+I have successfully upgraded the web app storage engine from `localStorage` (5MB limit) to **`IndexedDB`** (virtually unlimited capacity, supporting 1,000+ entries with photos), added automated migration from old storage, and implemented the **"📥 Import"** feature.
 
 ## Changes
 
 ### 1. Web App UI (`index.html`)
 - **[MODIFY] [index.html](file:///C:/Users/Mike/AndroidStudioProjects/MatchaTracker/docs/index.html)**:
-  - Added a red **"🗑️ Remove Photo"** button directly below the photo preview inside the Add/Edit modal.
+  - Added an **"📥 Import"** button next to Export along with a hidden JSON file picker.
 
 ### 2. Web App Logic (`app.js`)
 - **[MODIFY] [app.js](file:///C:/Users/Mike/AndroidStudioProjects/MatchaTracker/docs/app.js)**:
-  - Wired up the remove button to instantly clear the attached photo, hide the preview and remove button, and reset the file input.
-  - Automatically shows/hides the remove button when editing existing matcha records with or without photos.
+  - Implemented an asynchronous **IndexedDB** database wrapper (`MatchaDB` / `matchas` object store).
+  - Added automatic seamless migration of existing records from `localStorage` to `IndexedDB` on first load.
+  - Upgraded all data operations (`getAllMatchas`, `saveMatcha`, `deleteMatcha`) to async/await.
+  - Implemented JSON backup import to easily restore hundreds of entries at once.
 
 ## Verification Results
 

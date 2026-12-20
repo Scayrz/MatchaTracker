@@ -1,25 +1,29 @@
-# Implementation Plan: Photo Removal Button & Storage Scaling Analysis
+# Implementation Plan: Upgrade Web Storage from `localStorage` to `IndexedDB` (1,000+ Entries Support)
 
-Add a **"🗑️ Remove Photo"** button in the Add/Edit modal so users can easily scrap or retake a picture, and address how the app handles storage scaling for many entries and images.
+Upgrade the web PWA storage layer from `localStorage` (which is strictly capped at 5MB) to **IndexedDB**, allowing users to store and display hundreds or thousands of matcha entries with photos (up to hundreds of megabytes/gigabytes) without ever hitting storage limits.
 
 ## User Review Required
 
 > [!IMPORTANT]
-> - **Remove Photo Button**: A remove button will appear below the image preview whenever a photo is attached, allowing users to clear or change it instantly.
-> - **Storage Scaling**: Explanation of how `localStorage` handles images and how JSON backups (`Export` button) protect against data loss.
+> - **IndexedDB Storage**: We will replace `localStorage` with `IndexedDB`, removing the 5MB mobile Safari ceiling.
+> - **Capacity**: Users can now store 1,000+ entries with photos, and all entries will be loaded, searched, sorted, and displayed seamlessly.
+> - **Migration**: Existing entries in `localStorage` will be automatically migrated to IndexedDB on first load.
+
+## Open Questions
+
+- None.
 
 ## Proposed Changes
 
-### Web App UI (`index.html` & `style.css`)
-- **[MODIFY] [index.html](file:///C:/Users/Mike/AndroidStudioProjects/MatchaTracker/docs/index.html)**:
-  - Add a "🗑️ Remove Photo" button below `imagePreview`.
+### Web App Logic (`app.js`)
 - **[MODIFY] [app.js](file:///C:/Users/Mike/AndroidStudioProjects/MatchaTracker/docs/app.js)**:
-  - Wire up remove photo button to clear `currentImageData`, hide preview, and reset file input.
+  - Implement an asynchronous IndexedDB wrapper (`matchaDB`) handling open database, transactions, get all, put, delete, and migration from `localStorage`.
+  - Refactor `render()`, `saveAndRender()`, and delete/edit functions to be asynchronous (`async/await`).
 
 ## Verification Plan
 
 ### Automated Tests
-- Build project using Gradle (`app:assembleDebug`) to ensure Android side remains green.
+- Android build (`app:assembleDebug`) verification.
 
 ### Manual Verification
-- Test adding a photo, tapping "Remove Photo", and verifying it clears successfully.
+- Test adding entries with photos, verifying IndexedDB storage, and confirming smooth rendering of multiple entries.
