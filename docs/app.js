@@ -323,16 +323,24 @@ deleteModalBtn.addEventListener('click', async () => {
     }
 });
 
-// Export
+// Export (Using Blob for reliable iOS Safari downloading)
 exportBtn.addEventListener('click', async () => {
     const matchas = await getAllMatchas();
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(matchas, null, 2));
+    if (matchas.length === 0) {
+        alert('No matcha entries to export yet!');
+        return;
+    }
+    const dataStr = JSON.stringify(matchas, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+
     const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", "matcha_journal_backup.json");
+    downloadAnchor.href = url;
+    downloadAnchor.download = "matcha_journal_backup.json";
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
-    downloadAnchor.remove();
+    document.body.removeChild(downloadAnchor);
+    URL.revokeObjectURL(url);
 });
 
 // Import
@@ -351,6 +359,8 @@ importFile.addEventListener('change', (e) => {
                     }
                     await render();
                     alert(`Successfully imported ${imported.length} entries!`);
+                } else {
+                    alert('Invalid backup file format.');
                 }
             } catch (err) {
                 alert('Invalid backup file');
