@@ -1,32 +1,25 @@
-# Implementation Plan: Compose Multiplatform (Android + Web WasmJs) & GitHub Pages
+# Implementation Plan: Photo Removal Button & Storage Scaling Analysis
 
-Migrate MatchaTracker to a **Compose Multiplatform (CMP)** codebase supporting both **Android** and **Web (WasmJs)**, with automated GitHub Pages deployment for free Safari access on iPhone.
+Add a **"🗑️ Remove Photo"** button in the Add/Edit modal so users can easily scrap or retake a picture, and address how the app handles storage scaling for many entries and images.
 
 ## User Review Required
 
 > [!IMPORTANT]
-> - We will adopt **Compose Multiplatform** with Kotlin Multiplatform (`commonMain`, `androidMain`, `wasmJsMain`).
-> - The entire UI will be written in **Jetpack / Compose Multiplatform**, sharing 100% of the UI and business logic between Android and Web.
-> - A GitHub Actions workflow will be added to automatically build and deploy the Web Wasm app to GitHub Pages.
+> - **Remove Photo Button**: A remove button will appear below the image preview whenever a photo is attached, allowing users to clear or change it instantly.
+> - **Storage Scaling**: Explanation of how `localStorage` handles images and how JSON backups (`Export` button) protect against data loss.
 
 ## Proposed Changes
 
-### 1. Build Configuration (`build.gradle.kts`, `settings.gradle.kts`, `libs.versions.toml`)
-- Add Kotlin Multiplatform and JetBrains Compose plugins.
-- Configure `androidTarget` and `wasmJs` targets.
-
-### 2. Common Code (`commonMain`)
-- **Model**: `Matcha` data class with serialization.
-- **Startup Messages**: `StartupMessages` ported to Kotlin.
-- **UI Components (Compose)**:
-  - `App()`: Root composable managing navigation (Main List vs. Add/Edit form vs. Full Image Viewer).
-  - `MainScreen`: Statistics card, search bar, filter/sort dropdown, greeting banner, and matcha journal list with swipe-to-delete / actions.
-  - `AddEditScreen`: Form for logging/editing matcha with rating bar, price, notes, location, tags, and favorite toggle.
-
-### 3. GitHub Pages Workflow (`.github/workflows/deploy.yml`)
-- Automate WasmJs build and GitHub Pages deployment.
+### Web App UI (`index.html` & `style.css`)
+- **[MODIFY] [index.html](file:///C:/Users/Mike/AndroidStudioProjects/MatchaTracker/docs/index.html)**:
+  - Add a "🗑️ Remove Photo" button below `imagePreview`.
+- **[MODIFY] [app.js](file:///C:/Users/Mike/AndroidStudioProjects/MatchaTracker/docs/app.js)**:
+  - Wire up remove photo button to clear `currentImageData`, hide preview, and reset file input.
 
 ## Verification Plan
 
 ### Automated Tests
-- Build project using Gradle (`./gradlew wasmJsBrowserDistribution` or assemble).
+- Build project using Gradle (`app:assembleDebug`) to ensure Android side remains green.
+
+### Manual Verification
+- Test adding a photo, tapping "Remove Photo", and verifying it clears successfully.

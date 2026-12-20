@@ -43,6 +43,7 @@ const editNotes = document.getElementById('editNotes');
 const customFileBtn = document.getElementById('customFileBtn');
 const imageInput = document.getElementById('imageInput');
 const imagePreview = document.getElementById('imagePreview');
+const removePhotoBtn = document.getElementById('removePhotoBtn');
 const closeModalBtn = document.getElementById('closeModalBtn');
 const deleteModalBtn = document.getElementById('deleteModalBtn');
 
@@ -92,6 +93,7 @@ openAddModalBtn.addEventListener('click', () => {
     modalTitle.textContent = '🍵 Add Matcha';
     ratingVal.textContent = '5';
     imagePreview.style.display = 'none';
+    removePhotoBtn.style.display = 'none';
     currentImageData = null;
     deleteModalBtn.style.display = 'none';
     matchaModal.style.display = 'flex';
@@ -106,15 +108,52 @@ customFileBtn.addEventListener('click', () => {
     imageInput.click();
 });
 
-// Image Input
+// Remove Photo Button
+removePhotoBtn.addEventListener('click', () => {
+    currentImageData = null;
+    imagePreview.src = '';
+    imagePreview.style.display = 'none';
+    removePhotoBtn.style.display = 'none';
+    imageInput.value = '';
+});
+
+// Image Input with Compression for iOS LocalStorage Quota
 imageInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         const reader = new FileReader();
         reader.onload = (event) => {
-            currentImageData = event.target.result;
-            imagePreview.src = currentImageData;
-            imagePreview.style.display = 'block';
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const MAX_WIDTH = 800;
+                const MAX_HEIGHT = 800;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                } else {
+                    if (height > MAX_HEIGHT) {
+                        width *= MAX_HEIGHT / height;
+                        height = MAX_HEIGHT;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                currentImageData = canvas.toDataURL('image/jpeg', 0.7);
+                imagePreview.src = currentImageData;
+                imagePreview.style.display = 'block';
+                removePhotoBtn.style.display = 'block';
+            };
+            img.src = event.target.result;
         };
         reader.readAsDataURL(file);
     }
@@ -213,8 +252,13 @@ searchInput.addEventListener('input', render);
 filterSelect.addEventListener('change', render);
 
 function saveAndRender() {
-    localStorage.setItem('matchas', JSON.stringify(matchas));
-    render();
+    try {
+        localStorage.setItem('matchas', JSON.stringify(matchas));
+        render();
+    } catch (e) {
+        alert('Storage limit reached. Try using a smaller photo or fewer entries.');
+        console.error(e);
+    }
 }
 
 function render() {
@@ -292,9 +336,11 @@ function render() {
                 currentImageData = m.imagePath;
                 imagePreview.src = m.imagePath;
                 imagePreview.style.display = 'block';
+                removePhotoBtn.style.display = 'block';
             } else {
                 currentImageData = null;
                 imagePreview.style.display = 'none';
+                removePhotoBtn.style.display = 'none';
             }
             modalTitle.textContent = '🍵 Edit Matcha';
             deleteModalBtn.style.display = 'block';
