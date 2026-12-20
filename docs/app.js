@@ -114,16 +114,35 @@ imageInput.addEventListener('change', (e) => {
     }
 });
 
-// GPS Location
+// GPS Location (with Reverse Geocoding for iOS / Web)
 gpsBtn.addEventListener('click', () => {
     if (navigator.geolocation) {
+        editLocation.value = "📍 Finding location...";
         navigator.geolocation.getCurrentPosition(
-            (position) => {
-                editLocation.value = `${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`;
+            async (position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                try {
+                    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                    const data = await response.json();
+                    if (data && data.address) {
+                        const city = data.address.city || data.address.town || data.address.village || data.address.county || '';
+                        const country = data.address.country || '';
+                        let loc = city;
+                        if (country) loc += (loc ? ', ' : '') + country;
+                        editLocation.value = loc || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                    } else {
+                        editLocation.value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                    }
+                } catch (e) {
+                    editLocation.value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                }
             },
             () => {
-                alert('Unable to retrieve location');
-            }
+                alert('Unable to retrieve location. Please check GPS permissions.');
+                editLocation.value = '';
+            },
+            { timeout: 10000, enableHighAccuracy: true }
         );
     } else {
         alert('Geolocation is not supported by this browser');
@@ -236,7 +255,7 @@ function render() {
         const card = document.createElement('div');
         card.className = 'matcha-card';
         card.innerHTML = `
-            ${m.imagePath ? `<img src="${m.imagePath}" class="card-thumbnail">` : ''}
+            ${m.imagePath ? `<img src="${m.imagePath}" class="card-thumbnail" alt="Thumbnail">` : ''}
             <div class="card-info">
                 <div class="card-title-row">
                     <span class="card-name">🍵 ${m.name}</span>
