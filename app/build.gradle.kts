@@ -45,3 +45,13 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
 }
+
+tasks.register<Copy>("copyWebIcon") {
+    from("src/main/ic_launcher-playstore.png")
+    into("${project.rootDir}/docs")
+    rename("ic_launcher-playstore.png", "icon.png")
+}
+
+tasks.named("preBuild") {
+    dependsOn("copyWebIcon")
+}
