@@ -40,6 +40,7 @@ const ratingVal = document.getElementById('ratingVal');
 const editPrice = document.getElementById('editPrice');
 const editTags = document.getElementById('editTags');
 const editNotes = document.getElementById('editNotes');
+const customFileBtn = document.getElementById('customFileBtn');
 const imageInput = document.getElementById('imageInput');
 const imagePreview = document.getElementById('imagePreview');
 const closeModalBtn = document.getElementById('closeModalBtn');
@@ -98,6 +99,11 @@ openAddModalBtn.addEventListener('click', () => {
 
 closeModalBtn.addEventListener('click', () => {
     matchaModal.style.display = 'none';
+});
+
+// Custom File Button
+customFileBtn.addEventListener('click', () => {
+    imageInput.click();
 });
 
 // Image Input
